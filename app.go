@@ -1,0 +1,106 @@
+package main
+
+import (
+	"go-code/api"
+	"go-code/config"
+	"go-code/infrastructure/datastore"
+	"go-code/repositories"
+	"go-code/service"
+
+	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
+)
+
+type App struct {
+	router    *gin.Engine
+	myService service.PingService
+	cfg       *config.AppConfig
+}
+
+func NewApp(router *gin.Engine, myService service.PingService, cfg *config.AppConfig) *App {
+	if cfg == nil {
+		cfg = config.DefaultConfig()
+	}
+	app := &App{
+		router:    router,
+		myService: myService,
+		cfg:       cfg,
+	}
+	app.registerRoutes()
+	return app
+}
+
+func (app *App) Run(addr string) error {
+	if addr == "" {
+		addr = app.cfg.Port
+	}
+	return app.router.Run(addr)
+}
+
+func CORSMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
+		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, accept, origin, Cache-Control, X-Requested-With")
+		c.Writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+
+		if c.Request.Method == "OPTIONS" {
+			c.AbortWithStatus(204)
+			return
+		}
+
+		c.Next()
+	}
+}
+
+func (app *App) registerRoutes() {
+	handler := api.NewHandler(app.myService)
+
+	router := app.router
+	router.Use(CORSMiddleware())
+
+	router.GET("/api/service1", handler.PerformBusinessLogic)
+
+	v1 := router.Group("/api/v1")
+	{
+		health := v1.Group("/healthCheck")
+		health.GET("/status", handler.HealthCheck)
+
+		// Add new feature route groups here during development.
+	}
+}
+
+func InitializeApp() (*App, error) {
+	defaultLogger := logrus.New()
+
+	appConfig, err := config.LoadConfig(defaultLogger)
+	if err != nil {
+		return nil, err
+	}
+
+	if appConfig.Mode == gin.ReleaseMode {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
+	router := gin.Default()
+
+	var repo repositories.DbCalls
+	if appConfig.DbConfig != nil && appConfig.DbConfig.Hostname != "" {
+		dbCfg := appConfig.DbConfig
+		db, err := datastore.GetDatastore(
+			dbCfg.Hostname,
+			dbCfg.Username,
+			dbCfg.Password,
+			dbCfg.Database,
+			dbCfg.Port,
+			dbCfg.MaxOpenConnections,
+			defaultLogger,
+		)
+		if err != nil {
+			return nil, err
+		}
+		repo = repositories.NewRepository(db)
+	}
+
+	myService := service.NewService(repo, appConfig.Name)
+	return NewApp(router, myService, appConfig), nil
+}
