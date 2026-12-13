@@ -3,7 +3,6 @@ package main
 import (
 	"go-code/api"
 	"go-code/config"
-	"go-code/infrastructure/datastore"
 	"go-code/repositories"
 	"go-code/service"
 
@@ -13,11 +12,11 @@ import (
 
 type App struct {
 	router    *gin.Engine
-	myService service.PingService
+	myService service.BookingService
 	cfg       *config.AppConfig
 }
 
-func NewApp(router *gin.Engine, myService service.PingService, cfg *config.AppConfig) *App {
+func NewApp(router *gin.Engine, myService service.BookingService, bookingService service.Service, cfg *config.AppConfig) *App {
 	if cfg == nil {
 		cfg = config.DefaultConfig()
 	}
@@ -62,10 +61,12 @@ func (app *App) registerRoutes() {
 
 	v1 := router.Group("/api/v1")
 	{
-		health := v1.Group("/healthCheck")
+		health := v1.Group("/booking")
 		health.GET("/status", handler.HealthCheck)
 
 		// Add new feature route groups here during development.
+
+		v1.POST("/", handler.CreateBooking)
 	}
 }
 
@@ -83,24 +84,24 @@ func InitializeApp() (*App, error) {
 
 	router := gin.Default()
 
-	var repo repositories.DbCalls
-	if appConfig.DbConfig != nil && appConfig.DbConfig.Hostname != "" {
-		dbCfg := appConfig.DbConfig
-		db, err := datastore.GetDatastore(
-			dbCfg.Hostname,
-			dbCfg.Username,
-			dbCfg.Password,
-			dbCfg.Database,
-			dbCfg.Port,
-			dbCfg.MaxOpenConnections,
-			defaultLogger,
-		)
-		if err != nil {
-			return nil, err
-		}
-		repo = repositories.NewRepository(db)
-	}
+	// var repo repositories.DBCalls
+	// if appConfig.DbConfig != nil && appConfig.DbConfig.Hostname != "" {
+	// 	dbCfg := appConfig.DbConfig
+	// 	db, err := datastore.GetDatastore(
+	// 		dbCfg.Hostname,
+	// 		dbCfg.Username,
+	// 		dbCfg.Password,
+	// 		dbCfg.Database,
+	// 		dbCfg.Port,
+	// 		dbCfg.MaxOpenConnections,
+	// 		defaultLogger,
+	// 	)
+	// 	if err != nil {
+	// 		return nil, err
+	// 	}
+	repo := repositories.NewRepository()
+	//}
 
-	myService := service.NewService(repo, appConfig.Name)
+	myService := service.NewService(*repo, appConfig.Name)
 	return NewApp(router, myService, appConfig), nil
 }

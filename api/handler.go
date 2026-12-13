@@ -1,18 +1,22 @@
 package api
 
 import (
+	"encoding/json"
+	"net/http"
+
+	"go-code/exceptions"
+	"go-code/models/dto"
 	"go-code/service"
 	"go-code/utils"
-	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
 
 type Handler struct {
-	myService service.PingService
+	myService service.BookingService
 }
 
-func NewHandler(myService service.PingService) *Handler {
+func NewHandler(myService service.BookingService) *Handler {
 	return &Handler{
 		myService: myService,
 	}
@@ -34,4 +38,22 @@ func (h *Handler) PerformBusinessLogic(c *gin.Context) {
 		return
 	}
 	utils.RespondJSON(c, http.StatusOK, utils.ConstructAPIResp("OK", result))
+}
+
+func (h *Handler) CreateBooking(c *gin.Context) {
+	r := c.Request.Body
+	req := &dto.CreateBookingReq{}
+	err := json.NewDecoder(r).Decode(req)
+	if err != nil {
+		err = exceptions.GenerateNewServerError(exceptions.InvalidRequestStruct, err, "invalid request", http.StatusBadRequest)
+		utils.RespondError(c, err, utils.ConstructErrorAPIResp(err))
+		return
+	}
+	result, err := h.myService.CreateBooking(c, req)
+
+	if err != nil {
+		utils.RespondError(c, err, nil)
+	} else {
+		utils.ConstructAPIResp("success", result)
+	}
 }

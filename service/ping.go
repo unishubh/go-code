@@ -2,22 +2,25 @@ package service
 
 import (
 	"context"
-	"go-code/models"
-	"go-code/repositories"
 	"time"
+
+	"go-code/models"
+	"go-code/models/dto"
+	"go-code/repositories"
 )
 
-type PingService interface {
+type BookingService interface {
 	HealthCheck(ctx context.Context) (*models.HealthStatus, error)
 	PerformBusinessLogic(ctx context.Context) (*models.PingResponse, error)
+	CreateBooking(ctx context.Context, req *dto.CreateBookingReq) (*dto.CreateBookingResp, error)
 }
 
 type Service struct {
-	repo    repositories.DbCalls
+	repo    repositories.Repository
 	appName string
 }
 
-func NewService(repo repositories.DbCalls, appName string) *Service {
+func NewService(repo repositories.Repository, appName string) *Service {
 	if appName == "" {
 		appName = "go-code"
 	}
@@ -29,13 +32,6 @@ func NewService(repo repositories.DbCalls, appName string) *Service {
 
 func (s *Service) HealthCheck(ctx context.Context) (*models.HealthStatus, error) {
 	dbStatus := "not_configured"
-	if s.repo != nil {
-		if err := s.repo.Ping(ctx); err != nil {
-			dbStatus = "unavailable"
-		} else {
-			dbStatus = "connected"
-		}
-	}
 	return &models.HealthStatus{
 		Status:    "healthy",
 		Service:   s.appName,
@@ -46,9 +42,6 @@ func (s *Service) HealthCheck(ctx context.Context) (*models.HealthStatus, error)
 
 func (s *Service) PerformBusinessLogic(ctx context.Context) (*models.PingResponse, error) {
 	msg := "pong"
-	if s.repo != nil {
-		msg = s.repo.GetDummyData()
-	}
 	return &models.PingResponse{
 		Message: msg,
 	}, nil
