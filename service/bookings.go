@@ -23,6 +23,7 @@ func (s *Service) CreateBooking(ctx context.Context, req *dto.CreateBookingReq) 
 	if err != nil {
 		return nil, err
 	}
+	logger.Info(ctx, "%s", bookingID)
 	return &dto.CreateBookingResp{
 		BookingID: bookingID,
 	}, nil
@@ -32,4 +33,31 @@ func validateBookingReq(ctx context.Context, req *dto.CreateBookingReq) error {
 	// validate the request
 	logger.Info(ctx, "request validated")
 	return nil
+}
+
+func (s *Service) GetBooking(ctx context.Context, req *dto.GetBookingReq) (*dto.GetBookingResp, error) {
+	if req == nil || req.BookingID == "" {
+		return nil, exceptions.GenerateNewServerError(exceptions.InvalidRequestStruct, nil, "invalid body", http.StatusBadRequest)
+	}
+
+	booking, err := s.repo.Get(ctx, req.BookingID)
+	if err != nil {
+		return nil, err
+	}
+
+	bookingEntity := mapper.ConvertBookingModelToEntity(ctx, booking)
+	return bookingEntity, nil
+}
+
+func (s *Service) AssignChauffer(ctx context.Context, req *dto.AssignChaufferReq) error {
+	bookingID := req.BookingID
+	chaufferID := req.ChaufferID
+	logger.Info(ctx, "%s, %s", bookingID, chaufferID)
+	if bookingID == "" || chaufferID == "" {
+		return exceptions.GenerateNewServerError(exceptions.InvalidRequestStruct, nil, "invalid request", http.StatusBadRequest)
+	}
+
+	return s.repo.AssignChauffer(ctx, bookingID, chaufferID)
+
+	// chaufferSchedule, ok := dao.BookingAssigments.
 }

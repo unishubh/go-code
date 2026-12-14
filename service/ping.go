@@ -13,14 +13,16 @@ type BookingService interface {
 	HealthCheck(ctx context.Context) (*models.HealthStatus, error)
 	PerformBusinessLogic(ctx context.Context) (*models.PingResponse, error)
 	CreateBooking(ctx context.Context, req *dto.CreateBookingReq) (*dto.CreateBookingResp, error)
+	GetBooking(ctx context.Context, req *dto.GetBookingReq) (*dto.GetBookingResp, error)
+	AssignChauffer(ctx context.Context, req *dto.AssignChaufferReq) error
 }
 
 type Service struct {
-	repo    repositories.Repository
+	repo    repositories.DBCalls
 	appName string
 }
 
-func NewService(repo repositories.Repository, appName string) *Service {
+func NewService(repo repositories.DBCalls, appName string) *Service {
 	if appName == "" {
 		appName = "go-code"
 	}

@@ -1,8 +1,10 @@
 package utils
 
 import (
-	"go-code/exceptions"
+	"fmt"
 	"net/http"
+
+	"go-code/exceptions"
 
 	"github.com/gin-gonic/gin"
 )
@@ -22,6 +24,7 @@ func ConstructAPIResp(message string, data interface{}) ApiResp {
 	if data == nil {
 		return ApiResp{Status: message}
 	}
+	fmt.Println("data", data)
 	return ApiResp{
 		Status: message,
 		Data:   data,
@@ -60,7 +63,7 @@ func RespondJSON(c *gin.Context, status int, payload interface{}) {
 
 // RespondError makes the error response with payload as json format
 func RespondError(c *gin.Context, err error, payload interface{}) {
-	//send the error to track
+	// send the error to track
 	statusCode := http.StatusInternalServerError
 	if serverErr, ok := err.(exceptions.ServerError); ok {
 		statusCode = serverErr.HttpCode

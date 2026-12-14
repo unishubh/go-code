@@ -1,5 +1,7 @@
 package dao
 
+import "sync"
+
 type Booking struct {
 	ID          string
 	Duration    int // in seconds
@@ -7,6 +9,7 @@ type Booking struct {
 	DropPoint   Location
 	CustomerID  string
 	PickupTime  int64
+	BookingID   string
 }
 
 type Location struct {
@@ -15,3 +18,10 @@ type Location struct {
 }
 
 var Bookings = make(map[string]Booking)
+
+type BookingAssigment struct {
+	Mu       sync.Mutex
+	Mappings map[string][]*string
+}
+
+var BookingAssigments BookingAssigment

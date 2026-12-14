@@ -25,3 +25,14 @@ func convertLocationRequestToModel(ctx context.Context, req dto.Location) dao.Lo
 		Longitude: req.Longitude,
 	}
 }
+
+func ConvertBookingModelToEntity(ctx context.Context, data *dao.Booking) *dto.GetBookingResp {
+	return &dto.GetBookingResp{
+		CustomerID:  data.CustomerID,
+		PickupPoint: dto.Location(data.PickupPoint),
+		DropPoint:   dto.Location(data.DropPoint),
+		Duration:    data.Duration,
+		PickupTime:  data.PickupTime,
+		BookingID:   data.BookingID,
+	}
+}

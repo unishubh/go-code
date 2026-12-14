@@ -16,13 +16,13 @@ type App struct {
 	cfg       *config.AppConfig
 }
 
-func NewApp(router *gin.Engine, myService service.BookingService, bookingService service.Service, cfg *config.AppConfig) *App {
+func NewApp(router *gin.Engine, bookingService service.Service, cfg *config.AppConfig) *App {
 	if cfg == nil {
 		cfg = config.DefaultConfig()
 	}
 	app := &App{
 		router:    router,
-		myService: myService,
+		myService: &bookingService,
 		cfg:       cfg,
 	}
 	app.registerRoutes()
@@ -61,12 +61,14 @@ func (app *App) registerRoutes() {
 
 	v1 := router.Group("/api/v1")
 	{
-		health := v1.Group("/booking")
-		health.GET("/status", handler.HealthCheck)
+		booking := v1.Group("/booking")
+		booking.GET("/status", handler.HealthCheck)
 
 		// Add new feature route groups here during development.
 
-		v1.POST("/", handler.CreateBooking)
+		booking.POST("/", handler.CreateBooking)
+		booking.GET("/:id", handler.GetBooking)
+		booking.PUT("/assign", handler.AssignChauffer)
 	}
 }
 
@@ -102,6 +104,6 @@ func InitializeApp() (*App, error) {
 	repo := repositories.NewRepository()
 	//}
 
-	myService := service.NewService(*repo, appConfig.Name)
-	return NewApp(router, myService, appConfig), nil
+	myService := service.NewService(repo, appConfig.Name)
+	return NewApp(router, *myService, appConfig), nil
 }

@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 
 	"go-code/exceptions"
@@ -50,10 +51,52 @@ func (h *Handler) CreateBooking(c *gin.Context) {
 		return
 	}
 	result, err := h.myService.CreateBooking(c, req)
-
+	fmt.Println(result)
 	if err != nil {
-		utils.RespondError(c, err, nil)
+		utils.RespondError(c, err, utils.ConstructErrorAPIResp(err))
 	} else {
-		utils.ConstructAPIResp("success", result)
+		utils.RespondJSON(c, http.StatusAccepted, utils.ConstructAPIResp("success", result))
+	}
+}
+
+func (h *Handler) GetBooking(c *gin.Context) {
+	r := c.Param("id")
+	fmt.Println("---", r)
+
+	req := &dto.GetBookingReq{
+		BookingID: r,
+	}
+
+	if r == "" {
+		err := exceptions.GenerateNewServerError(exceptions.InvalidRequestStruct, nil, "invalid request", http.StatusBadRequest)
+		utils.RespondError(c, err, utils.ConstructErrorAPIResp(err))
+		return
+	}
+	result, err := h.myService.GetBooking(c, req)
+	fmt.Println(result)
+	if err != nil {
+		utils.RespondError(c, err, utils.ConstructErrorAPIResp(err))
+	} else {
+		utils.RespondJSON(c, http.StatusAccepted, utils.ConstructAPIResp("success", result))
+	}
+}
+
+func (h *Handler) AssignChauffer(c *gin.Context) {
+	r := c.Request.Body
+	req := &dto.AssignChaufferReq{}
+	fmt.Println(req)
+	err := json.NewDecoder(r).Decode(req)
+	if err != nil {
+		err = exceptions.GenerateNewServerError(exceptions.InvalidRequestStruct, err, "invalid request", http.StatusBadRequest)
+		utils.RespondError(c, err, utils.ConstructErrorAPIResp(err))
+		fmt.Println("err", err)
+		return
+	}
+	err = h.myService.AssignChauffer(c, req)
+	fmt.Println("zERR", err)
+	if err != nil {
+		utils.RespondError(c, err, utils.ConstructErrorAPIResp(err))
+	} else {
+		utils.RespondJSON(c, http.StatusAccepted, utils.ConstructAPIResp("success", nil))
 	}
 }
