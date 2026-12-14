@@ -1,11 +1,13 @@
 package job
 
-type JobType struct {
-	AssignChauffer iota
-}
+type JobType int
+
+const (
+	AssignChauffer JobType = iota
+)
 
 type Job struct {
 	JobType JobType
-	JobID string
+	JobID   string
 	JobData string
 }

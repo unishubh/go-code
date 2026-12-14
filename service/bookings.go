@@ -6,8 +6,10 @@ import (
 
 	"go-code/exceptions"
 	"go-code/infrastructure/logging"
+	"go-code/infrastructure/workerpool"
 	"go-code/mapper"
 	"go-code/models/dto"
+	"go-code/models/job"
 )
 
 var logger = logging.New("service")
@@ -23,6 +25,13 @@ func (s *Service) CreateBooking(ctx context.Context, req *dto.CreateBookingReq) 
 	if err != nil {
 		return nil, err
 	}
+	job := job.Job{
+		JobType: job.AssignChauffer,
+		JobID:   bookingID,
+		JobData: bookingID,
+	}
+
+	workerpool.AddTask(ctx, job)
 	logger.Info(ctx, "%s", bookingID)
 	return &dto.CreateBookingResp{
 		BookingID: bookingID,

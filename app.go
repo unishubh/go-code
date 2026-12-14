@@ -3,6 +3,7 @@ package main
 import (
 	"go-code/api"
 	"go-code/config"
+	"go-code/infrastructure/workerpool"
 	"go-code/repositories"
 	"go-code/service"
 
@@ -84,6 +85,7 @@ func InitializeApp() (*App, error) {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
+	workerpool.Start()
 	router := gin.Default()
 
 	// var repo repositories.DBCalls
