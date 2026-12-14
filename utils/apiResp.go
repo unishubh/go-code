@@ -1,7 +1,6 @@
 package utils
 
 import (
-	"fmt"
 	"net/http"
 
 	"go-code/exceptions"
@@ -24,7 +23,7 @@ func ConstructAPIResp(message string, data interface{}) ApiResp {
 	if data == nil {
 		return ApiResp{Status: message}
 	}
-	fmt.Println("data", data)
+
 	return ApiResp{
 		Status: message,
 		Data:   data,

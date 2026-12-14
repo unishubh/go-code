@@ -3,10 +3,10 @@ package service
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"go-code/exceptions"
 	"go-code/infrastructure/logging"
-	"go-code/infrastructure/workerpool"
 	"go-code/mapper"
 	"go-code/models/dto"
 	"go-code/models/job"
@@ -31,8 +31,12 @@ func (s *Service) CreateBooking(ctx context.Context, req *dto.CreateBookingReq) 
 		JobData: bookingID,
 	}
 
-	workerpool.AddTask(ctx, job)
-	logger.Info(ctx, "%s", bookingID)
+	err = s.jobSubmitter.AddTask(ctx, job)
+	if err != nil {
+		logger.Info(ctx, "queue at capacity")
+		return nil, err
+	}
+
 	return &dto.CreateBookingResp{
 		BookingID: bookingID,
 	}, nil
@@ -59,6 +63,7 @@ func (s *Service) GetBooking(ctx context.Context, req *dto.GetBookingReq) (*dto.
 }
 
 func (s *Service) AssignChauffer(ctx context.Context, req *dto.AssignChaufferReq) error {
+	time.Sleep(2 * time.Second)
 	bookingID := req.BookingID
 	chaufferID := req.ChaufferID
 	logger.Info(ctx, "%s, %s", bookingID, chaufferID)

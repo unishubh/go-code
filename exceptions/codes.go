@@ -8,7 +8,7 @@ const (
 	StrconvError         ServerErrorCode = 1006
 	UnmarshallingError   ServerErrorCode = 1007
 
-	//DB and Cache Errors
+	// DB and Cache Errors
 	DBSaveError           ServerErrorCode = 2001
 	DBReadError           ServerErrorCode = 2002
 	DBUpdateError         ServerErrorCode = 2003
@@ -18,7 +18,7 @@ const (
 	DBDuplicateKeyError   ServerErrorCode = 2007
 	DBInvalidSQLError     ServerErrorCode = 2008
 
-	//External Errors
+	// External Errors
 	ImageDownloadError         ServerErrorCode = 3001
 	ImageUploadError           ServerErrorCode = 3002
 	BucketCreationError        ServerErrorCode = 3003
@@ -36,6 +36,10 @@ const (
 	InvalidCredentials       ServerErrorCode = 4004
 	UserNotFound             ServerErrorCode = 4005
 	ForbiddenAction          ServerErrorCode = 4008
+
+	// Server Errors
+
+	QueueCapacityReache ServerErrorCode = 5001
 )
 
 func GenerateNewServerError(code ServerErrorCode, actualErr error, msg string, httpcode int) ServerError {

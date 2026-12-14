@@ -2,6 +2,7 @@ package main
 
 import (
 	"go-code/api"
+	"go-code/async"
 	"go-code/config"
 	"go-code/infrastructure/workerpool"
 	"go-code/repositories"
@@ -85,7 +86,6 @@ func InitializeApp() (*App, error) {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
-	workerpool.Start()
 	router := gin.Default()
 
 	// var repo repositories.DBCalls
@@ -103,9 +103,13 @@ func InitializeApp() (*App, error) {
 	// 	if err != nil {
 	// 		return nil, err
 	// 	}
+	pool := workerpool.NewPool(5, 2)
 	repo := repositories.NewRepository()
 	//}
 
-	myService := service.NewService(repo, appConfig.Name)
+	myService := service.NewService(repo, appConfig.Name, &pool)
+	asyncHanlder := async.NewHandler(myService)
+
+	pool.Start(asyncHanlder)
 	return NewApp(router, *myService, appConfig), nil
 }

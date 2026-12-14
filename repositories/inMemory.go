@@ -67,5 +67,6 @@ func (r *Repository) AssignChauffer(ctx context.Context, bookingID string, chauf
 	}
 
 	dao.BookingAssigments.Mappings[chaufferID] = append(dao.BookingAssigments.Mappings[chaufferID], &bookingID)
+	logger.Info(ctx, "assigned %s to booking %s", chaufferID, bookingID)
 	return nil
 }

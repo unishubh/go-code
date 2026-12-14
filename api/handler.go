@@ -51,7 +51,6 @@ func (h *Handler) CreateBooking(c *gin.Context) {
 		return
 	}
 	result, err := h.myService.CreateBooking(c, req)
-	fmt.Println(result)
 	if err != nil {
 		utils.RespondError(c, err, utils.ConstructErrorAPIResp(err))
 	} else {
@@ -61,7 +60,6 @@ func (h *Handler) CreateBooking(c *gin.Context) {
 
 func (h *Handler) GetBooking(c *gin.Context) {
 	r := c.Param("id")
-	fmt.Println("---", r)
 
 	req := &dto.GetBookingReq{
 		BookingID: r,
@@ -84,16 +82,13 @@ func (h *Handler) GetBooking(c *gin.Context) {
 func (h *Handler) AssignChauffer(c *gin.Context) {
 	r := c.Request.Body
 	req := &dto.AssignChaufferReq{}
-	fmt.Println(req)
 	err := json.NewDecoder(r).Decode(req)
 	if err != nil {
 		err = exceptions.GenerateNewServerError(exceptions.InvalidRequestStruct, err, "invalid request", http.StatusBadRequest)
 		utils.RespondError(c, err, utils.ConstructErrorAPIResp(err))
-		fmt.Println("err", err)
 		return
 	}
 	err = h.myService.AssignChauffer(c, req)
-	fmt.Println("zERR", err)
 	if err != nil {
 		utils.RespondError(c, err, utils.ConstructErrorAPIResp(err))
 	} else {

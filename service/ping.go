@@ -6,6 +6,7 @@ import (
 
 	"go-code/models"
 	"go-code/models/dto"
+	"go-code/models/job"
 	"go-code/repositories"
 )
 
@@ -18,17 +19,23 @@ type BookingService interface {
 }
 
 type Service struct {
-	repo    repositories.DBCalls
-	appName string
+	repo         repositories.DBCalls
+	appName      string
+	jobSubmitter AsyncJobSubmitter
 }
 
-func NewService(repo repositories.DBCalls, appName string) *Service {
+type AsyncJobSubmitter interface {
+	AddTask(ctx context.Context, work job.Job) error
+}
+
+func NewService(repo repositories.DBCalls, appName string, jobSubmitter AsyncJobSubmitter) *Service {
 	if appName == "" {
 		appName = "go-code"
 	}
 	return &Service{
-		repo:    repo,
-		appName: appName,
+		repo:         repo,
+		appName:      appName,
+		jobSubmitter: jobSubmitter,
 	}
 }
 
