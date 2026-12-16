@@ -15,25 +15,40 @@ import (
 
 func TestCreateBooking(t *testing.T) {
 	testCases := []struct {
-		name             string
-		booking          *dto.CreateBookingReq
-		expectedResponse *dto.CreateBookingResp
-		mockBookingID    string
-		expectedError    error
+		name              string
+		booking           *dto.CreateBookingReq
+		expectedResponse  *dto.CreateBookingResp
+		mockBookingID     string
+		expectedRepoError error
+		expectedError     error
+		mockAdderError    error
+		shouldCallAdder   bool
 	}{
 		{
-			name:             "empty booking request",
-			booking:          &dto.CreateBookingReq{},
-			mockBookingID:    "",
-			expectedResponse: nil,
-			expectedError:    exceptions.GenerateNewServerError(exceptions.InvalidRequestStruct, nil, "", http.StatusBadRequest),
+			name:              "empty booking request",
+			booking:           &dto.CreateBookingReq{},
+			mockBookingID:     "",
+			expectedResponse:  nil,
+			expectedRepoError: exceptions.GenerateNewServerError(exceptions.InvalidRequestStruct, nil, "", http.StatusBadRequest),
+			expectedError:     exceptions.GenerateNewServerError(exceptions.InvalidRequestStruct, nil, "", http.StatusBadRequest),
 		},
 		{
-			name:             "valid booking request",
-			booking:          &dto.CreateBookingReq{},
-			mockBookingID:    "string",
-			expectedResponse: &dto.CreateBookingResp{BookingID: "string"},
-			expectedError:    nil,
+			name:              "valid booking request",
+			booking:           &dto.CreateBookingReq{},
+			mockBookingID:     "string",
+			expectedResponse:  &dto.CreateBookingResp{BookingID: "string"},
+			expectedRepoError: nil,
+			shouldCallAdder:   true,
+		},
+		{
+			name:              "valid booking request but failed to queue",
+			booking:           &dto.CreateBookingReq{},
+			mockBookingID:     "string",
+			expectedResponse:  nil,
+			expectedRepoError: nil,
+			expectedError:     exceptions.ServerError{},
+			mockAdderError:    exceptions.ServerError{},
+			shouldCallAdder:   true,
 		},
 	}
 
@@ -41,9 +56,13 @@ func TestCreateBooking(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			mockRepo := mocks.NewMockDBCalls(ctrl)
+			mockAdder := mocks.NewMockAsyncJobSubmitter(ctrl)
 
-			svc := NewService(mockRepo, "test-service")
-			mockRepo.EXPECT().CreateBooking(gomock.Any(), gomock.Any()).Return(tc.mockBookingID, tc.expectedError)
+			svc := NewService(mockRepo, "test-service", mockAdder)
+			mockRepo.EXPECT().CreateBooking(gomock.Any(), gomock.Any()).Return(tc.mockBookingID, tc.expectedRepoError)
+			if tc.shouldCallAdder {
+				mockAdder.EXPECT().AddTask(gomock.Any(), gomock.Any()).Return(tc.mockAdderError)
+			}
 			resp, err := svc.CreateBooking(
 				context.Background(),
 				tc.booking,
@@ -52,6 +71,9 @@ func TestCreateBooking(t *testing.T) {
 			if tc.expectedError != nil {
 				if err == nil {
 					t.Fatal("error should not be nil")
+				}
+				if resp != nil {
+					t.Fatalf("expected nil response on error, got %+v", resp)
 				}
 			}
 
@@ -65,7 +87,7 @@ func TestCreateBooking(t *testing.T) {
 				}
 
 				if resp.BookingID == "" {
-					t.Fatal("bookingID should be an empty string")
+					t.Fatal("bookingID should not be empty")
 				}
 			}
 		})
@@ -109,7 +131,7 @@ func TestGetBooking(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			mockRepo := mocks.NewMockDBCalls(ctrl)
 
-			svc := NewService(mockRepo, "test-service")
+			svc := NewService(mockRepo, "test-service", nil)
 			if tc.bookingId != "" {
 				mockRepo.EXPECT().Get(gomock.Any(), gomock.Any()).Return(tc.expectedDBResp, tc.expectedError)
 			}
